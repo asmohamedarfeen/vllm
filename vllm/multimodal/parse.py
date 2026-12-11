@@ -417,17 +417,19 @@ class VideoProcessorItems(ProcessorBatchItems[HfVideoItem | None]):
                 return item, metadata
         return item
 
-    def get_num_frames(self, item_idx: int) -> int:
+    def _get_frames(self, item_idx: int, action: str) -> Any:
         video = self.get(item_idx)
+        if isinstance(video, tuple):
+            video, _ = video
         if video is None:
-            raise ValueError(f"Cannot get length of cached video at {item_idx}")
+            raise ValueError(f"Cannot get {action} of cached video at {item_idx}")
+        return video
 
-        return len(video)
+    def get_num_frames(self, item_idx: int) -> int:
+        return len(self._get_frames(item_idx, "length"))
 
     def get_frame_size(self, item_idx: int) -> ImageSize:
-        video = self.get(item_idx)
-        if video is None:
-            raise ValueError(f"Cannot get size of cached video at {item_idx}")
+        video = self._get_frames(item_idx, "size")
         if len(video) == 0:
             raise ValueError(f"Cannot get size of empty video at {item_idx}")
 

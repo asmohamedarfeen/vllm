@@ -310,6 +310,26 @@ def test_frame_size_hwc_chw(frame):
     assert items.get_frame_size(0) == (W, H)
 
 
+@pytest.mark.parametrize(
+    "frames",
+    [
+        [Image.new("RGB", (W, H)) for _ in range(4)],
+        np.zeros((4, H, W, 3), dtype=np.uint8),
+        torch.zeros((4, 3, H, W), dtype=torch.uint8),
+    ],
+)
+def test_video_items_with_metadata(frames):
+    """`get_num_frames` and `get_frame_size` must unwrap `(frames, metadata)`."""
+    meta = {"fps": 2.0, "total_num_frames": 4}
+    parser = MultiModalDataParser(video_needs_metadata=True)
+    items = parser.parse_mm_data({"video": (frames, meta)}).get_items(
+        "video", VideoProcessorItems
+    )
+
+    assert items.get_num_frames(0) == 4
+    assert items.get_frame_size(0) == (W, H)
+
+
 def test_video_with_metadata_tensor_passthrough():
     """Tensor frames pass through unchanged regardless of device: HF video
     processors accept tensors, and device-resident frames (e.g. NVDEC-decoded)
